@@ -312,8 +312,7 @@ function convert(sigmaRule, customPipeline) {
     pipelineYml: base64Encode(customPipeline),
     pipeline: pipelines,
     target: backend,
-    format: format,
-    html: "true"
+    format: format
   };
 
   // send post request
@@ -322,13 +321,13 @@ function convert(sigmaRule, customPipeline) {
     if (xhr.readyState === 4) {
       if (xhr.status === 200) {
         // write converted query to output code area
-        queryCode.innerHTML = xhr.response;
+        queryCode.textContent = xhr.response;
         queryCode.value = xhr.response;
         Prism.highlightElement(queryCode); // rerun code highlighting
       } else if (xhr.status === 400) {
-        queryCode.innerHTML = xhr.response;
+        queryCode.textContent = xhr.response;
       } else if (xhr.status === 500) {
-        queryCode.innerHTML = "Error: Something went wrong";
+        queryCode.textContent = "Error: Something went wrong";
       }
     }
   };
