@@ -53,6 +53,12 @@ pre:has(> #pipeline-code:empty)::after {
   width: 20px;
 }
 
+pre:has(> #template-code:empty)::after {
+  content: "start writing your Jinja2 template...";
+  color: #c5c8c6;
+  width: 20px;
+}
+
 div[class*="language-yaml"],
 code[class*="language-yaml"],
 code[class*="language-yaml"] *,
