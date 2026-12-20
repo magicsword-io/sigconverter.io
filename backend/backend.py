@@ -97,7 +97,7 @@ def convert():
             custom_pipelines_list.append(ProcessingPipeline.from_dict(template_pipeline))
         except:
             return Response(
-                f"TemplateError: Malformed Jinja Template", status=400, mimetype="text/plain"
+                f"TemplateError: Malformed Jinja2 Template", status=400, mimetype="text/plain"
             )
     if request.json["pipelineYml"]:
         pipelineYml = str(base64.b64decode(request.json["pipelineYml"]), "utf-8")
