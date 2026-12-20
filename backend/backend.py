@@ -66,7 +66,6 @@ def get_pipelines():
                 response.append({"name": name, "targets": list(pipeline.allowed_backends)})
     return jsonify(response)
 
-
 @app.route("/api/v1/convert", methods=["POST"])
 def convert():
     rule = str(base64.b64decode(request.json["rule"]), "utf-8")
@@ -84,6 +83,18 @@ def convert():
             pipeline.append(p)
 
     custom_pipelines_list = []
+    if request.json.get("useCustomTemplate") is True and request.json.get("templateJinja"):
+        template_pipeline = {
+            "name": "template",
+            "postprocessing": [{
+                "type": "template",
+                "template": ""
+            }]
+        }
+        template_jinja = str(base64.b64decode(request.json["templateJinja"]), "utf-8")
+        template_pipeline["postprocessing"][0]["template"] = template_jinja
+        custom_pipelines_list.append(ProcessingPipeline.from_dict(template_pipeline))
+
     if request.json["pipelineYml"]:
         pipelineYml = str(base64.b64decode(request.json["pipelineYml"]), "utf-8")
         pipelineYml_list = pipelineYml.split("\n---")
