@@ -93,8 +93,12 @@ def convert():
         }
         template_jinja = str(base64.b64decode(request.json["templateJinja"]), "utf-8")
         template_pipeline["postprocessing"][0]["template"] = template_jinja
-        custom_pipelines_list.append(ProcessingPipeline.from_dict(template_pipeline))
-
+        try:
+            custom_pipelines_list.append(ProcessingPipeline.from_dict(template_pipeline))
+        except:
+            return Response(
+                f"TemplateError: Malformed Jinja Template", status=400, mimetype="text/plain"
+            )
     if request.json["pipelineYml"]:
         pipelineYml = str(base64.b64decode(request.json["pipelineYml"]), "utf-8")
         pipelineYml_list = pipelineYml.split("\n---")
