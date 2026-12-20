@@ -78,7 +78,6 @@ window.onload = async function () {
   if (urlParameter.has("templateJinja")) {
     let templateJinja = base64Decode(urlParameter.get("templateJinja"));
     templateJar.updateCode(templateJinja);
-    console.log(base64Decode(templateJinja))
   }
 
   // check custom template checkbox state
@@ -256,8 +255,6 @@ function generateShareLink() {
     templateJinja +
     "&useCustomTemplate=" +
     useCustomTemplate;
-  console.log(base64Decode(templateJinja));
-  console.log(base64Decode(pipelines));
   let shareUrl = location.protocol + "//" + location.host + "/" + shareParams;
   window.history.pushState({}, null, shareParams);
 
