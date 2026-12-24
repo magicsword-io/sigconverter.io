@@ -16,7 +16,6 @@ from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 
-
 SIGMA_RELEASES_URL = "https://pypi.org/pypi/sigma-cli/json"
 PLUGIN_DIRECTORY_URL = "https://raw.githubusercontent.com/SigmaHQ/pySigma-plugin-directory/refs/heads/main/pySigma-plugins-v1.json"
 SMOKE_TEST = (
@@ -33,7 +32,9 @@ class Updater:
     def __init__(self) -> None:
         self.script_dir = Path(__file__).resolve().parent
         self.base_pyproject = self.script_dir / "pyproject.toml"
-        self.work_dir = Path(tempfile.mkdtemp(prefix=".update-sigma-plugins.", dir=self.script_dir))
+        self.work_dir = Path(
+            tempfile.mkdtemp(prefix=".update-sigma-plugins.", dir=self.script_dir)
+        )
         self.cache_dir = self.work_dir / "cache"
         self.version_cache_dir = self.cache_dir / "versions"
         self.metadata_cache_dir = self.cache_dir / "metadata"
@@ -78,7 +79,7 @@ class Updater:
             if "rc" not in version and STABLE_VERSION_PATTERN.match(version)
         ]
         versions.sort(key=Version)
-        return versions[-10:]
+        return versions[-5:]
 
     def get_plugin_packages(self) -> list[str]:
         payload = self.fetch_json(PLUGIN_DIRECTORY_URL)
@@ -118,7 +119,9 @@ class Updater:
         if not self.is_pypi_package(package):
             return []
 
-        cache_file = self.metadata_cache_dir / f"{self.cache_key(package)}-{version}.json"
+        cache_file = (
+            self.metadata_cache_dir / f"{self.cache_key(package)}-{version}.json"
+        )
         if cache_file.exists():
             return json.loads(cache_file.read_text())
 
@@ -130,7 +133,9 @@ class Updater:
         return requirements
 
     def get_sigma_cli_pysigma_spec(self, sigma_version: str) -> SpecifierSet | None:
-        for requirement_text in self.get_release_requirements("sigma-cli", sigma_version):
+        for requirement_text in self.get_release_requirements(
+            "sigma-cli", sigma_version
+        ):
             requirement = Requirement(requirement_text)
             if requirement.name.lower() == "pysigma":
                 return requirement.specifier
@@ -158,7 +163,11 @@ class Updater:
                 if sigma_version_obj not in requirement.specifier:
                     return False
 
-            if name == "pysigma" and requirement.specifier and sigma_pysigma_spec is not None:
+            if (
+                name == "pysigma"
+                and requirement.specifier
+                and sigma_pysigma_spec is not None
+            ):
                 if not any(
                     version in sigma_pysigma_spec and version in requirement.specifier
                     for version in pysigma_versions
@@ -188,7 +197,9 @@ class Updater:
         return result.returncode == 0
 
     def add_dependency(self, target_dir: Path, dependency: str) -> bool:
-        return self.run_command(["uv", "add", "--quiet", "--no-sync", dependency], cwd=target_dir)
+        return self.run_command(
+            ["uv", "add", "--quiet", "--no-sync", dependency], cwd=target_dir
+        )
 
     def candidate_locks(self, target_dir: Path) -> bool:
         if not self.run_command(["uv", "lock"], cwd=target_dir):
@@ -198,7 +209,9 @@ class Updater:
     def project_works(self, target_dir: Path) -> bool:
         if not self.run_command(["uv", "sync", "--frozen", "--no-dev"], cwd=target_dir):
             return False
-        return self.run_command(["uv", "run", "python", "-c", SMOKE_TEST], cwd=target_dir)
+        return self.run_command(
+            ["uv", "run", "python", "-c", SMOKE_TEST], cwd=target_dir
+        )
 
     def find_plugin_version(
         self,
@@ -243,7 +256,11 @@ class Updater:
     def cleanup_old_versions(self, active_versions: list[str]) -> None:
         active_set = set(active_versions)
         for path in self.script_dir.iterdir():
-            if path.is_dir() and STABLE_VERSION_PATTERN.match(path.name) and path.name not in active_set:
+            if (
+                path.is_dir()
+                and STABLE_VERSION_PATTERN.match(path.name)
+                and path.name not in active_set
+            ):
                 shutil.rmtree(path)
 
     def update_sigma_version(
@@ -263,7 +280,9 @@ class Updater:
 
         self.init_project_dir(current_dir)
         if not self.add_dependency(current_dir, f"sigma-cli=={sigma_version}"):
-            print(f"Skipping sigma-cli version {sigma_version} because it could not be added")
+            print(
+                f"Skipping sigma-cli version {sigma_version} because it could not be added"
+            )
             return
 
         for plugin_package in plugin_packages:
@@ -283,7 +302,9 @@ class Updater:
                 skipped_count += 1
 
         self.copy_project_dir(current_dir, version_dir)
-        print(f"Completed {sigma_version}: accepted={accepted_count} skipped={skipped_count}")
+        print(
+            f"Completed {sigma_version}: accepted={accepted_count} skipped={skipped_count}"
+        )
 
     def run(self) -> None:
         sigma_versions = self.get_sigma_versions()
