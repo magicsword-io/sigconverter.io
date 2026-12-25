@@ -60,6 +60,8 @@
               <label for="select-pipeline" class="text-sigma-blue">Pipeline:</label>
               <select id="select-pipeline" class="select-sigma" name="pipeline[]" placeholder="select pipelines..." multiple autocomplete="off">
               </select>
+              <label for="enable-template" class="text-sigma-blue">Enable template:</label>
+              <input type="checkbox" id="enable-template" class="ml-2" checked />
             </div>
           </div>
         </div>
@@ -90,6 +92,9 @@
             </span>
             <span id="tab-pipeline" class="px-3 py-2 ml-1 border-x border-t rounded border-sigma-blue cursor-pointer file-tab">
               pipeline.yml
+            </span>
+            <span id="tab-template" class="px-3 py-2 ml-1 border-x border-t rounded border-sigma-blue cursor-pointer file-tab">
+              template.jinja2
             </span>
           </p>
           <pre onclick="focusSelect('rule-code')" class="border border-sigma-blue tab-code"><code id="rule-code" class="language-yaml text-sm">title: Suspicious SYSTEM User Process Creation
@@ -167,6 +172,7 @@ falsepositives:
     - Monitoring activity
 level: high</code></pre>
           <pre onclick="focusSelect('pipeline-code')" class="border border-sigma-blue tab-code hidden"><code id="pipeline-code" class="language-yaml text-sm"></code></pre>
+          <pre onclick="focusSelect('template-code')" class="border border-sigma-blue tab-code hidden"><code id="template-code" class="language-jinja2 text-sm"></code></pre>
         </div>
         <div class="lg:col-span-1 self-start lg:px-2">
           <p class="text-lg text-white font-bold">
@@ -209,6 +215,9 @@ level: high</code></pre>
   <!-- PrismJS -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.28.0/prism.min.js" integrity="sha512-RDQSW3KoqJMiX0L/UBgwBmH1EmRYp8LBOiLaA8rBHIy+7OGP/7Gxg8vbt8wG4ZYd29P0Fnoq6+LOytCqx3cyoQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.28.0/components/prism-yaml.min.js" integrity="sha512-6O/PZimM3TD1NN3yrazePA4AbZrPcwt1QCGJrVY7WoHDJROZFc9TlBvIKMe+QfqgcslW4lQeBzNJEJvIMC8WhA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.28.0/components/prism-markup.min.js" integrity="sha512-/CPGUG1Yf4H4MevEWW2UadsqREnbDcxefkmf8nyhV2HeUyRLlASWXEVlQ/EaVeJtRolHGg+izRBbDC4+lY/srg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.28.0/components/prism-markup-templating.min.js" integrity="sha512-+8BiRfWso6waiFDv6tEmWF8yfPGgxAtOYLDUB0rRISLwtpxkJ9lpPNUhxwWlikn3qSO+4RQyzDppi62o3ON/AA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.28.0/components/prism-django.min.js" integrity="sha512-TwMQc4XdCI7syPNTe8TqKrW7s7ULgDNO8NVR3nc2UbZJFYOj/rlCf19IgXkZMtcnLQ5yBWyFamPdcUFsrtvdhA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.28.0/components/prism-splunk-spl.min.js" integrity="sha512-RLhcqVEXOdbZPCJ8YG5fZDRIK3nXiS6erMtnzLyaKzS17H7mRi/9a1o+s2TM2XlWk4Nk7E579LyL63R7nUlrgQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.28.0/components/prism-bash.min.js" integrity="sha512-ZqfG//sXQwAA7DOArFJyMmZQ3knKe+0ft3tPQZPvDPJR04IatmhVO5pTazVV+fLVDYSy28PhoBeUj5wxGRiGAA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-kusto.min.js" integrity="sha512-94ETWqaOsWjGNfN6BExGdnyVP7ACudwU7iApdZJHm97/NY7jQ9mWcJRcQDmSgpVhV1kEJzJnlJA4/Qcjv/GGgA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -219,10 +228,17 @@ level: high</code></pre>
   <script type="module">
     import { CodeJar } from 'https://cdn.jsdelivr.net/npm/codejar@5.0.0/dist/codejar.js'
 
+    const enableTemplateCheckbox = document.querySelector('#enable-template');
+    window.useCustomTemplate = enableTemplateCheckbox.checked;
+    enableTemplateCheckbox.addEventListener('change', () => {
+      window.useCustomTemplate = enableTemplateCheckbox.checked;
+      convert(sigmaJar.toString(), pipelineJar.toString(), templateJar.toString(), window.useCustomTemplate);
+    });
+
     window.sigmaJar = CodeJar(document.querySelector('#rule-code'), el => Prism.highlightElement(el))
     sigmaJar.onUpdate(sigmaRule => {
       if (sigmaRule.length > 0) {
-        convert(sigmaRule, pipelineJar.toString());
+        convert(sigmaRule, pipelineJar.toString(), templateJar.toString(), window.useCustomTemplate);
       }
     })
 
@@ -230,7 +246,14 @@ level: high</code></pre>
     pipelineJar.onUpdate(pipelineYml => {
       generateCli();
       if (pipelineYml.length > 0) {
-        convert(sigmaJar.toString(), pipelineYml);
+        convert(sigmaJar.toString(), pipelineYml, templateJar.toString(), window.useCustomTemplate);
+      }
+    })
+
+    window.templateJar = CodeJar(document.querySelector('#template-code'), el => Prism.highlightElement(el))
+    templateJar.onUpdate(templateJinja => {
+      if (templateJinja.length > 0) {
+        convert(sigmaJar.toString(), pipelineJar.toString(), templateJinja, window.useCustomTemplate);
       }
     })
   </script>

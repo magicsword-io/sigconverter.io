@@ -74,6 +74,18 @@ window.onload = async function () {
     pipelineJar.updateCode(pipelineYml);
   }
 
+  // check if templateJinja parameter is in url
+  if (urlParameter.has("templateJinja")) {
+    let templateJinja = base64Decode(urlParameter.get("templateJinja"));
+    templateJar.updateCode(templateJinja);
+  }
+
+  // check custom template checkbox state
+  if (urlParameter.has("useCustomTemplate")) {
+    window.useCustomTemplate = base64Decode(urlParameter.get("useCustomTemplate")) === "true";
+    document.querySelector('#enable-template').checked = window.useCustomTemplate;
+  }
+
   let versionSelect = document.getElementById("select-sigma-version");
   if (urlParameter.has("version")) {
     versionSelect.tomselect.addItem(urlParameter.get("version"), true);
@@ -122,7 +134,7 @@ window.onload = async function () {
   // load cli command
   generateCli();
   // inital conversion of example rule
-  convert(sigmaJar.toString(), pipelineJar.toString());
+  convert(sigmaJar.toString(), pipelineJar.toString(), templateJar.toString(), window.useCustomTemplate);
 };
 
 // define onchange handler for select dropdowns
@@ -131,17 +143,17 @@ document.getElementById("select-backend").onchange = function () {
   filterFormatOptions();
   filterPipelineOptions();
   generateCli();
-  convert(sigmaJar.toString(), pipelineJar.toString());
+  convert(sigmaJar.toString(), pipelineJar.toString(), templateJar.toString(), window.useCustomTemplate);
 };
 
 document.getElementById("select-format").onchange = function () {
   generateCli();
-  convert(sigmaJar.toString(), pipelineJar.toString());
+  convert(sigmaJar.toString(), pipelineJar.toString(), templateJar.toString(), window.useCustomTemplate);
 };
 
 document.getElementById("select-pipeline").onchange = function () {
   generateCli();
-  convert(sigmaJar.toString(), pipelineJar.toString());
+  convert(sigmaJar.toString(), pipelineJar.toString(), templateJar.toString(), window.useCustomTemplate);
 };
 
 document.getElementById("select-sigma-version").onchange = async function () {
@@ -153,7 +165,7 @@ document.getElementById("select-sigma-version").onchange = async function () {
   filterFormatOptions();
   filterPipelineOptions();
   generateCli();
-  convert(sigmaJar.toString(), pipelineJar.toString());
+  convert(sigmaJar.toString(), pipelineJar.toString(), templateJar.toString(), window.useCustomTemplate);
 };
 
 // define onclick handler for buttons
@@ -168,6 +180,9 @@ document.getElementById("tab-rule").onclick = function () {
 };
 document.getElementById("tab-pipeline").onclick = function () {
   showTab("tab-pipeline", "pipeline-code");
+};
+document.getElementById("tab-template").onclick = function () {
+  showTab("tab-template", "template-code");
 };
 document.getElementById("settings-btn").onclick = function () {
   let settingsModal = document.getElementById("settings-modal");
@@ -219,6 +234,8 @@ function generateShareLink() {
   let pipelines = getSelectValue("select-pipeline");
   let rule = encodeURIComponent(base64Encode(sigmaJar.toString()));
   let pipelineYml = encodeURIComponent(base64Encode(pipelineJar.toString()));
+  let templateJinja = encodeURIComponent(base64Encode(templateJar.toString()));
+  let useCustomTemplate = encodeURIComponent(base64Encode(String(window.useCustomTemplate)));
 
   // generate link with parameters
   let shareParams =
@@ -233,7 +250,11 @@ function generateShareLink() {
     "&rule=" +
     rule +
     "&pipelineYml=" +
-    pipelineYml;
+    pipelineYml +
+    "&templateJinja=" +
+    templateJinja +
+    "&useCustomTemplate=" +
+    useCustomTemplate;
   let shareUrl = location.protocol + "//" + location.host + "/" + shareParams;
   window.history.pushState({}, null, shareParams);
 
@@ -299,7 +320,7 @@ function generateCli() {
   Prism.highlightElement(cliCode); // rerun code highlighting
 }
 
-function convert(sigmaRule, customPipeline) {
+function convert(sigmaRule, customPipeline, customTemplate, useCustomTemplate) {
   let queryCode = document.getElementById("query-code");
 
   let backend = getSelectValue("select-backend");
@@ -310,6 +331,8 @@ function convert(sigmaRule, customPipeline) {
   const params = {
     rule: base64Encode(sigmaRule),
     pipelineYml: base64Encode(customPipeline),
+    templateJinja: base64Encode(customTemplate),
+    useCustomTemplate: Boolean(useCustomTemplate),
     pipeline: pipelines,
     target: backend,
     format: format
