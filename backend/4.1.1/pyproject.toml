@@ -27,6 +27,7 @@ dependencies = [
     "pysigma-backend-splunk==3.3.0",
     "pysigma-backend-sqlite==2.4.0",
     "pysigma-backend-surrealql==0.2.0",
+    "pysigma-backend-varpulis==0.4.0",
     "pysigma-pipeline-macos==0.1.0",
     "pysigma-pipeline-ocsf==0.1.5",
     "pysigma-pipeline-sysmon==3.1.0",
